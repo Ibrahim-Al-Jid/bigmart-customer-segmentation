@@ -1,146 +1,82 @@
-# 🛒 BigMart Sales Customer Segmentation
+# BigMart Customer Segmentation
 
-## 📌 Project Overview
-This project focuses on customer segmentation using unsupervised machine learning techniques.  
-The goal is to identify meaningful patterns and group similar sales behaviors together to generate business insights.
+**English** | [العربية](README.ar.md)
 
-Using clustering algorithms, we segment the dataset into distinct groups that can support strategic decisions such as targeted marketing, inventory optimization, and revenue analysis.
+Unsupervised segmentation of 8,523 BigMart item-in-outlet sales records with PCA, K-Means and DBSCAN. The result is five segments with a clear business meaning, built on a cleaning pipeline that drops no rows.
 
----
+![Segment profiles](results/segment_profiles.png)
 
-## 🎯 Objectives
+## Key results
 
-- Perform data cleaning and preprocessing
-- Apply feature engineering techniques
-- Reduce dimensionality using PCA
-- Implement multiple clustering algorithms
-- Evaluate clustering performance
-- Generate business insights from the clusters
+| Segment | Share of rows | Avg sales | Share of revenue |
+|---|---|---|---|
+| Core food range (Type 1 supermarkets) | 44.4% | 2,321 | 47.3% |
+| Flagship (Type 3) stores | 17.8% | 3,025 | 24.6% |
+| Household and non-food (Type 1) | 16.4% | 2,405 | 18.1% |
+| Newest (Type 2) stores | 8.9% | 2,000 | 8.1% |
+| Grocery-store items | 12.6% | 333 | 1.9% |
 
----
+- Outlet type drives sales far more than price. Average price is about 140 in every segment.
+- Type 3 stores earn about 39% more per row than the overall average (3,025 vs 2,181).
+- Grocery stores hold 12.6% of rows but only 1.9% of revenue.
 
-## 📊 Dataset
+| Model | Clusters | Silhouette | Davies-Bouldin | Calinski-Harabasz |
+|---|---|---|---|---|
+| K-Means (k = 5) | 5 | 0.280 | 1.46 | 1,703 |
+| DBSCAN (eps 3.0, min_samples 36) | 15 | 0.330 | 1.15 | 1,108 |
 
-**Dataset Name:** BigMart Sales Dataset  
-The dataset contains sales-related features such as:
+DBSCAN scores higher but splits the mostly categorical data into 15 small blobs. K-Means is used for the final segments because they are easier to act on. Scores exclude DBSCAN noise points.
 
-- Item characteristics
-- Outlet information
-- Sales values
-- Store types
-- Location types
+## Method
 
----
+1. **Audit.** 1,463 missing weights, 2,410 missing outlet sizes, 526 impossible zero visibilities, 5 spellings of 2 fat labels.
+2. **Clean without deleting rows.** Weight is filled from the same item in other outlets, outlet size from the outlet type, zero visibility is treated as missing. Heavy skew is handled with log transforms instead of removing outliers.
+3. **Features.** Outlet age, ordinal outlet size and location tier, units-sold proxy, one-hot outlet type, item category and fat content. All standardised.
+4. **Choose k** with the elbow and silhouette scores (k = 2 to 10).
+5. **Cluster and evaluate** with K-Means and DBSCAN (k-distance plot for eps), then profile each segment.
 
-## ⚙️ Technologies & Libraries Used
+More detail in [docs/methodology.md](docs/methodology.md).
 
-- Python
-- Pandas
-- NumPy
-- Matplotlib
-- Seaborn
-- Scikit-learn
+![Choosing k](results/choosing_k.png)
 
----
+## Quick start
 
-## 🧠 Machine Learning Techniques Applied
-
-### 1️⃣ Data Preprocessing
-- Handling missing values
-- Encoding categorical variables
-- Feature scaling
-- Outlier handling (if applied)
-
-### 2️⃣ Dimensionality Reduction
-- Principal Component Analysis (PCA)
-
-### 3️⃣ Clustering Algorithms
-- K-Means
-- DBSCAN
-
-### 4️⃣ Evaluation Metrics
-- Silhouette Score
-- Cluster visualization
-
----
-
-## 📈 Workflow
-
-1. Data Loading
-2. Exploratory Data Analysis (EDA)
-3. Data Cleaning & Preprocessing
-4. Feature Engineering
-5. PCA for dimensionality reduction
-6. Apply clustering algorithms
-7. Evaluate clusters
-8. Business interpretation of results
-
----
-
-## 📊 Key Insights
-
-- Identified distinct customer/sales behavior groups
-- Observed patterns in sales distribution across outlets
-- Compared clustering performance between K-Means and DBSCAN
-- Generated segmentation that can support marketing strategies
-
----
-
-## 🚀 How to Run the Project
-
-1. Clone the repository:
-```
-
-git clone [https://github.com/your-username/Machine-Learning-Projects.git](https://github.com/your-username/Machine-Learning-Projects.git)
-
-```
-
-2. Navigate to the project folder:
-```
-
-cd clustering-bigmart
-
-```
-
-3. Install required libraries:
-```
-
+```bash
+git clone https://github.com/Ibrahim-Al-Jid/bigmart-customer-segmentation.git
+cd bigmart-customer-segmentation
 pip install -r requirements.txt
 
+python src/segmentation.py            # prints metrics and segment profiles
+cd src && python make_figures.py      # rebuilds the figures in results/
+jupyter notebook notebooks/01_bigmart_segmentation.ipynb
 ```
 
-4. Run the notebook:
-```
-
-jupyter notebook bigmart_sales_customer_segmentation.ipynb
+## Project structure
 
 ```
-
----
-
-## 📌 Project Structure
-
+.
+├── data/bigmart_sales.csv              raw dataset (8,523 rows)
+├── notebooks/01_bigmart_segmentation.ipynb   full analysis with outputs
+├── src/
+│   ├── segmentation.py                 cleaning, features, clustering, metrics
+│   └── make_figures.py                 figures for the README
+├── results/                            figures and segment_profiles.csv
+├── docs/methodology.md
+├── requirements.txt
+└── LICENSE
 ```
 
-clustering-bigmart/
-│
-├── bigmart_sales_customer_segmentation.ipynb
-├── dataset/
-└── README.md
+## Limits and next steps
 
-```
+- Silhouette around 0.28 means overlapping segments, not sharply separated ones.
+- Two PCA components keep 32% of the variance, so 2D plots are a rough view.
+- The data is a single-year snapshot (2013), so trends cannot be studied.
+- Next: Gaussian mixtures, hierarchical clustering, Item_Type encoding, stability across seeds.
 
----
+## Tech
 
-## 🔎 Future Improvements
+Python, pandas, NumPy, scikit-learn, Matplotlib, Seaborn, Jupyter.
 
-- Try Hierarchical Clustering
-- Perform hyperparameter tuning for DBSCAN
-- Add automated cluster reporting
-- Deploy segmentation as a simple web app
+## License
 
----
-
-## 👤 Authors
-- Zeinab Ahmed
-- Ibrahim Hamdy
+MIT, see [LICENSE](LICENSE).
